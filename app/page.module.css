@@ -1,0 +1,73 @@
+.container {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;  
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.logo {
+  width: 120px;
+  height: auto;
+}
+
+.card {
+  width: 420px;
+  max-width: 100%;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.15);
+  padding: 2rem;
+  text-align: left;
+}
+
+.title {
+  text-align: center;
+  color: #1a1a1a;
+  margin: 0 0 1rem 0;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+
+.btnDanger {
+  background: #d32f2f;
+  color: #fff;
+  border-radius: 6px;
+  padding: 8px 14px;
+  border: 0;
+  cursor: pointer;
+  transition: transform .06s ease, background .2s ease;
+}
+.btnDanger:hover { background: #b71c1c; }
+.btnDanger:active { transform: translateY(1px); }
+
+/* Panel de JSON */
+.json {
+  background: #f6f8fa;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 12px;
+  max-height: 260px;
+  overflow: auto;
+  color: #111;
+  line-height: 1.35;
+}
+
+.json::-webkit-scrollbar { width: 10px; height: 10px; }
+.json::-webkit-scrollbar-thumb {
+  background: #c7ced6;
+  border-radius: 8px;
+}
+.json::-webkit-scrollbar-track { background: #edf2f7; }
+
+@media (max-width: 480px) {
+  .card { padding: 1.25rem; }
+  .title { font-size: 1.4rem; }
+}
