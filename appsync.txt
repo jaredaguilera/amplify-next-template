@@ -1,0 +1,241 @@
+type AccountSpec {
+	accountType: String!
+	accountSubType: String!
+	minimumOpeningAmount: String!
+	overdraftAvailability: Boolean!
+	overdraftLimit: String
+	interestRateCredit: String
+	periodRateCredit: String
+	interestRateDebit: String
+	periodRateDebit: String
+	maximumOperations: Int
+	operationScope: String
+}
+
+input AccountSpecInput {
+	accountType: String!
+	accountSubType: String!
+	minimumOpeningAmount: String!
+	overdraftAvailability: Boolean!
+	overdraftLimit: String
+	interestRateCredit: String
+	periodRateCredit: String
+	interestRateDebit: String
+	periodRateDebit: String
+	maximumOperations: Int
+	operationScope: String
+}
+
+type MaintenanceCost {
+	periodicity: String!
+	amount: Int!
+	currency: String!
+	base: String
+	exemptionCondition: String
+}
+
+input MaintenanceCostInput {
+	periodicity: String!
+	amount: Int!
+	currency: String!
+	base: String
+	exemptionCondition: String
+}
+
+type ProductService {
+	productServiceId: ID!
+	productServiceType: String!
+	productServiceName: String!
+	providerId: String!
+	providerName: String!
+	currency: String!
+	status: String!
+	validFrom: AWSDateTime!
+	validTo: AWSDateTime
+	description: String
+	maintenanceCost: MaintenanceCost
+	commissions: [String!]!
+	termsDuration: Int
+	benefits: String
+	eligibilityCriteria: String
+	clientType: String
+	minOpeningStandards: String
+	additionalNotes: String
+	accounts: [AccountSpec!]!
+	createdAt: AWSDateTime!
+	updatedAt: AWSDateTime!
+}
+
+input ProductServiceInput {
+	productServiceId: ID!
+	productServiceType: String!
+	productServiceName: String!
+	providerId: String!
+	providerName: String!
+	currency: String!
+	status: String!
+	validFrom: AWSDateTime!
+	validTo: AWSDateTime
+	description: String
+	maintenanceCost: MaintenanceCostInput
+	commissions: [String!]
+	termsDuration: Int
+	benefits: String
+	eligibilityCriteria: String
+	clientType: String
+	minOpeningStandards: String
+	additionalNotes: String
+	accounts: [AccountSpecInput!]!
+}
+
+type Mutation {
+	createProductService(input: ProductServiceInput!): ProductService!
+	updateProductService(input: ProductServiceInput!): ProductService!
+	# upsert
+	deleteProductService(productServiceId: ID!): ID!
+}
+
+type Query {
+	getProductService(productServiceId: ID!): ProductService
+	listProductServices(limit: Int, nextToken: String): [ProductService!]!
+}
+
+schema {
+	query: Query
+	mutation: Mutation
+}
+
+import { util } from '@aws-appsync/utils';
+
+export function request(ctx) {
+  const input = ctx.args.input;
+  const now = util.time.nowISO8601();
+
+  return {
+    operation: 'PutItem',
+    key: util.dynamodb.toMapValues({ productServiceId: input.productServiceId }),
+    attributeValues: util.dynamodb.toMapValues({
+      ...input,
+      createdAt: now,
+      updatedAt: now,
+    }),
+    condition: { expression: 'attribute_not_exists(productServiceId)' }
+  };
+}
+
+export function response(ctx) {
+  return ctx.result;
+}
+
+
+import { util } from '@aws-appsync/utils';
+
+export function request(ctx) {
+  const i = ctx.args.input;
+  const now = util.time.nowISO8601();
+
+  return {
+    operation: 'UpdateItem',
+    key: util.dynamodb.toMapValues({ productServiceId: i.productServiceId }),
+    update: {
+      expression: `
+        SET productServiceType = :t,
+            productServiceName = :n,
+            providerId = :pid,
+            providerName = :pname,
+            currency = :cur,
+            #st = :st,
+            validFrom = :vf,
+            validTo = :vt,
+            description = :desc,
+            maintenanceCost = :mc,
+            commissions = :com,
+            termsDuration = :td,
+            benefits = :ben,
+            eligibilityCriteria = :elig,
+            clientType = :ct,
+            minOpeningStandards = :mos,
+            additionalNotes = :an,
+            accounts = :acc,
+            updatedAt = :now`,
+      expressionNames: { '#st': 'status' },
+      expressionValues: util.dynamodb.toMapValues({
+        ':t': i.productServiceType,
+        ':n': i.productServiceName,
+        ':pid': i.providerId,
+        ':pname': i.providerName,
+        ':cur': i.currency,
+        ':st': i.status,
+        ':vf': i.validFrom,
+        ':vt': i.validTo ?? null,
+        ':desc': i.description ?? null,
+        ':mc': i.maintenanceCost ?? null,
+        ':com': i.commissions ?? [],
+        ':td': i.termsDuration ?? null,
+        ':ben': i.benefits ?? null,
+        ':elig': i.eligibilityCriteria ?? null,
+        ':ct': i.clientType ?? null,
+        ':mos': i.minOpeningStandards ?? null,
+        ':an': i.additionalNotes ?? null,
+        ':acc': i.accounts ?? [],
+        ':now': now
+      })
+    },
+    condition: { expression: 'attribute_exists(productServiceId)' }
+  };
+}
+
+export function response(ctx) {
+  // Dynamo no devuelve ALL_NEW en JS runtime; responde con lo que mandaste
+  const now = util.time.nowISO8601();
+  return { ...ctx.args.input, updatedAt: now };
+}
+
+
+import { util } from '@aws-appsync/utils';
+
+export function request(ctx) {
+  const { productServiceId } = ctx.args;
+  return {
+    operation: 'DeleteItem',
+    key: util.dynamodb.toMapValues({ productServiceId }),
+    condition: { expression: 'attribute_exists(productServiceId)' }
+  };
+}
+
+export function response(ctx) {
+  // puedes devolver solo el id si quieres
+  return ctx.args.productServiceId;
+}
+
+
+/**
+ * Sends a request to the attached data source
+ * @param {import('@aws-appsync/utils').Context} ctx the context
+ * @returns {*} the request
+ */
+export function request(ctx) {
+    // Update with custom logic or select a code sample.
+    return {};
+}
+
+/**
+ * Returns the resolver result
+ * @param {import('@aws-appsync/utils').Context} ctx the context
+ * @returns {*} the result
+ */
+export function response(ctx) {
+    // Update with response logic
+    return ctx.result;
+}
+
+import { util } from '@aws-appsync/utils';
+
+export function request(ctx) {
+  return { operation: 'Scan', limit: 100 };
+}
+
+export function response(ctx) {
+  const items = ctx.result?.items ?? [];
+  return items;
+}
